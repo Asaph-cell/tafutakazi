@@ -10,7 +10,8 @@ export type TaskCard = {
   title: string
   role: string
   instructions: string
-  minutes_estimate: number
+  // Null for a direct listing, which has no task to time.
+  minutes_estimate: number | null
   openings: number | null
   location: string | null
   start_note: string | null
@@ -29,6 +30,9 @@ export type TaskCard = {
   duration_months: number | null
   hours_per_week: number | null
   questions: string[]
+  apply_method: 'task' | 'direct'
+  apply_email: string | null
+  apply_url: string | null
 }
 
 export type GradRow = {
@@ -134,7 +138,8 @@ export function useMyActivity() {
   })
 }
 
-export function minutesLabel(m: number) {
+export function minutesLabel(m: number | null) {
+  if (m == null) return 'Apply directly'
   if (m < 60) return `About ${m} minutes`
   const h = Math.round(m / 30) / 2
   return `About ${h} ${h === 1 ? 'hour' : 'hours'}`

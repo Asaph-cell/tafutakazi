@@ -24,6 +24,9 @@ export default function PostTask() {
   const [error, setError] = useState('')
   const [posted, setPosted] = useState('')
   const [kind, setKind] = useState<Kind>('job')
+  // 'task': graduates do a short task here. 'direct': a plain job advert they apply to by email or link.
+  const [mode, setMode] = useState<'task' | 'direct'>('task')
+  const direct = mode === 'direct'
   const [questions, setQuestions] = useState<string[]>([])
   const [rubric, setRubric] = useState<RubricPart[]>([])
   const rubricTotal = rubric.reduce((n, r) => n + (Number(r.weight) || 0), 0)
@@ -38,14 +41,22 @@ export default function PostTask() {
     setError('')
     const f = new FormData(e.currentTarget)
     if (file && file.size > MAX_FILE) return setError('The data file must be 20 MB or smaller.')
-    if (rubricBad) return setError('Give every part of the scoring guide a name, and make the weights add up to 100.')
+    if (!direct && rubricBad) return setError('Give every part of the scoring guide a name, and make the weights add up to 100.')
+    const applyEmail = direct ? String(f.get('apply_email') ?? '').trim() || null : null
+    let applyUrl = direct ? String(f.get('apply_url') ?? '').trim() || null : null
+    if (applyUrl && !/^https?:\/\//i.test(applyUrl)) applyUrl = `https://${applyUrl}`
+    if (applyUrl) applyUrl = applyUrl.replace(/^http:\/\//i, 'https://')
+    if (direct && !applyEmail && !applyUrl) return setError('Add the email address or the link graduates should apply to.')
     setBusy(true)
     const openings = Number(f.get('openings'))
     const { data, error } = await supabase.from('tasks').insert({
       role: normRole(String(f.get('role'))),
       title: String(f.get('title')).trim(),
       instructions: String(f.get('instructions')).trim(),
-      minutes_estimate: Number(f.get('minutes')),
+      minutes_estimate: direct ? null : Number(f.get('minutes')),
+      apply_method: mode,
+      apply_email: applyEmail,
+      apply_url: applyUrl,
       openings: openings > 0 ? openings : null,
       location: String(f.get('location')) || null,
       start_note: String(f.get('start')).trim() || null,
@@ -54,8 +65,8 @@ export default function PostTask() {
       stipend: kind === 'internship' || kind === 'graduate_trainee' ? String(f.get('stipend')).trim() || null : null,
       duration_months: kind === 'job' ? null : Number(f.get('months')),
       hours_per_week: kind === 'volunteer' ? Number(f.get('hours')) || null : null,
-      questions: questions.map((q) => q.trim()).filter(Boolean),
-      rubric: rubric.map((r) => ({ name: r.name.trim(), weight: Number(r.weight) })),
+      questions: direct ? [] : questions.map((q) => q.trim()).filter(Boolean),
+      rubric: direct ? [] : rubric.map((r) => ({ name: r.name.trim(), weight: Number(r.weight) })),
       status: 'checking',
       // Recruiters get their own company from the database anyway; this matters when an admin posts a test task.
       company_id: company?.id,
@@ -65,7 +76,7 @@ export default function PostTask() {
       setBusy(false)
       return setError(error.message)
     }
-    if (file && company) {
+    if (file && company && !direct) {
       const path = `${company.id}/${data.id}/A-${file.name.replace(/[^\w.-]+/g, '-')}`
       const up = await supabase.storage.from('task-files').upload(path, file, { contentType: file.type || undefined })
       if (!up.error) await supabase.from('task_files').insert({ task_id: data.id, variant: 'A', storage_path: path, file_name: file.name, size_bytes: file.size })
@@ -82,8 +93,9 @@ export default function PostTask() {
         <div className="flex max-w-[620px] flex-col gap-4">
           <h1 className="m-0 text-[30px] font-bold tracking-[-0.03em]">"{posted}" is being checked</h1>
           <p className="m-0 text-ink-2">
-            We check every task before graduates see it: no real customer data, no live client work, and doable in
-            4 hours or less. This usually takes a few minutes. You'll see it go live in My tasks.
+            {direct
+              ? 'We check every job before graduates see it: a real role, a proper way to apply, and no fees. This usually takes a few minutes. You\'ll see it go live in My tasks.'
+              : 'We check every task before graduates see it: no real customer data, no live client work, and doable in 4 hours or less. This usually takes a few minutes. You\'ll see it go live in My tasks.'}
           </p>
           <div className="flex flex-wrap gap-2">
             <LinkButton to="/my-tasks">Go to My tasks</LinkButton>
@@ -99,8 +111,21 @@ export default function PostTask() {
       <div className="flex flex-wrap items-start gap-10">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-6">
           <div className="flex flex-col gap-1.5">
-            <h1 className="m-0 text-[30px] font-bold tracking-[-0.03em] sm:text-[34px]">Post a task</h1>
-            <p className="m-0 text-muted">A short test task for a role you're hiring for. Graduates do it, and you invite the ones you want to interview.</p>
+            <h1 className="m-0 text-[30px] font-bold tracking-[-0.03em] sm:text-[34px]">Post a role</h1>
+            <p className="m-0 text-muted">Ask graduates to do a short task, or post the job and let them apply to you directly.</p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="How graduates apply">
+            {([
+              ['task', 'Graduates do a short task', 'Recommended. See real work, explained on video, before you interview anyone.'],
+              ['direct', 'Graduates apply directly', 'A job advert. Graduates send their CV and Tafutakazi profile to your email or careers page.'],
+            ] as const).map(([value, title, body]) => (
+              <button key={value} type="button" aria-pressed={mode === value} onClick={() => setMode(value)}
+                className={`press flex cursor-pointer flex-col gap-1 rounded-xl border-2 bg-white p-4 text-left ${mode === value ? 'border-brand' : 'border-line hover:border-line-strong'}`}>
+                <span className="font-semibold">{title}</span>
+                <span className="text-[14px] text-ink-2">{body}</span>
+              </button>
+            ))}
           </div>
 
           {allowance && !allowance.can_post && (
@@ -162,21 +187,39 @@ export default function PostTask() {
               <div className="flex-[1_1_180px]"><Field id="start" name="start" label="Start" placeholder="As soon as possible" /></div>
             </div>
 
-            <Field id="title" name="title" label="Task title" required minLength={3} maxLength={120} placeholder="e.g. Delivery times dashboard" />
+            <Field id="title" name="title" label={direct ? 'Job title' : 'Task title'} required minLength={3} maxLength={120}
+              placeholder={direct ? 'e.g. Junior Technical Account Manager' : 'e.g. Delivery times dashboard'} />
 
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="instructions" className="font-semibold">What should they do?</label>
+              <label htmlFor="instructions" className="font-semibold">{direct ? 'About the role' : 'What should they do?'}</label>
               <textarea id="instructions" name="instructions" rows={9} required minLength={20} maxLength={4000}
-                placeholder={'The situation, then the steps. e.g.\n\nOur operations manager wants to know which delivery routes are late most often.\n\n1. Using the sample data, find the routes that are late most often.\n2. Build a one-page dashboard for the manager.\n3. Share it as a view-only link.'}
+                placeholder={direct
+                  ? 'What the job involves, who you are looking for, and what you offer. e.g.\n\nYour responsibilities\n• Build relationships with customers\n• Handle enquiries and quotations\n\nYour profile\n• A degree or diploma in a related field'
+                  : 'The situation, then the steps. e.g.\n\nOur operations manager wants to know which delivery routes are late most often.\n\n1. Using the sample data, find the routes that are late most often.\n2. Build a one-page dashboard for the manager.\n3. Share it as a view-only link.'}
                 className="w-full resize-y rounded-[10px] border border-line-strong bg-white p-3 text-base leading-relaxed" />
             </div>
 
-            <div className="flex flex-wrap gap-4">
-              <div className="flex-[1_1_200px]">
-                <Select id="minutes" name="minutes" label="Time it should take" defaultValue="180">
-                  {MINUTES.map((m) => <option key={m} value={m}>{m / 60} hours{m === 240 ? ' (max)' : ''}</option>)}
-                </Select>
+            {direct && (
+              <div className="flex flex-col gap-3 rounded-xl border border-line bg-white p-4">
+                <span className="flex flex-col gap-0.5">
+                  <span className="font-semibold">How to apply</span>
+                  <span className="text-[13px] text-muted">Add an email address, a link to your careers page, or both. Only signed-in graduates see them.</span>
+                </span>
+                <div className="flex flex-wrap gap-4">
+                  <div className="flex-[1_1_220px]"><Field id="apply_email" name="apply_email" type="email" maxLength={120} label="Email for applications" placeholder="e.g. careers@yourcompany.co.ke" /></div>
+                  <div className="flex-[1_1_220px]"><Field id="apply_url" name="apply_url" maxLength={500} label="Or a link to apply" placeholder="e.g. yourcompany.co.ke/careers" /></div>
+                </div>
               </div>
+            )}
+
+            <div className="flex flex-wrap gap-4">
+              {!direct && (
+                <div className="flex-[1_1_200px]">
+                  <Select id="minutes" name="minutes" label="Time it should take" defaultValue="180">
+                    {MINUTES.map((m) => <option key={m} value={m}>{m / 60} hours{m === 240 ? ' (max)' : ''}</option>)}
+                  </Select>
+                </div>
+              )}
               {kind === 'job' && (
                 <div className="flex-[1_1_200px]">
                   <Field id="salary" name="salary" label={<>Salary range <span className="font-normal text-muted">(optional)</span></>} placeholder="e.g. KSh 40,000 – 55,000" />
@@ -184,6 +227,7 @@ export default function PostTask() {
               )}
             </div>
 
+            {!direct && (<>
             <div className="flex flex-col gap-1.5">
               <span className="font-semibold">Sample data <span className="font-normal text-muted">(optional)</span></span>
               <label className="press flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-[10px] border border-dashed border-[#BDBDB6] bg-white px-4">
@@ -236,19 +280,23 @@ export default function PostTask() {
                 )}
               </div>
             </div>
+            </>)}
 
             <label className="flex items-start gap-2.5">
               <input type="checkbox" required className="mt-1 h-[18px] w-[18px] accent-brand" />
-              <span>This is sample or made-up data, not real customers or live client work. I will never ask graduates for money.</span>
+              <span>{direct
+                ? 'This is a real, open role at my company. I will never ask graduates for money.'
+                : 'This is sample or made-up data, not real customers or live client work. I will never ask graduates for money.'}</span>
             </label>
 
             <span className="text-sm text-muted">
               Open roles are listed publicly at tafutakazi.co.ke/jobs and on Google's job search, so more graduates find them.
-              Work done on this task stays on graduates' profiles. Other recruiters see it as "a task from a company in{' '}
-              {industry}", never your company's name.
+              {direct
+                ? ' The way to apply is shown only to signed-in graduates.'
+                : <> Work done on this task stays on graduates' profiles. Other recruiters see it as "a task from a company in {industry}", never your company's name.</>}
             </span>
             {error && <Notice>{error}</Notice>}
-            <Button type="submit" busy={busy} busyLabel="Sending…" disabled={!allowance?.can_post || full || rubricBad} className="self-start">
+            <Button type="submit" busy={busy} busyLabel="Sending…" disabled={!allowance?.can_post || full || (!direct && rubricBad)} className="self-start">
               Send for a quick check
             </Button>
           </form>

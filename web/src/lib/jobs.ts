@@ -11,7 +11,7 @@ export type Job = {
   title: string
   role: string
   instructions: string
-  minutes_estimate: number
+  minutes_estimate: number | null
   openings: number | null
   location: string | null
   start_note: string | null
@@ -27,6 +27,7 @@ export type Job = {
   stipend: string | null
   duration_months: number | null
   hours_per_week: number | null
+  apply_method: 'task' | 'direct'
 }
 
 export function useJobs(id?: string) {
@@ -67,8 +68,10 @@ export function jobPostingLd(job: Job) {
     description:
       `<p>${job.company_name} ${job.kind === 'job' ? `is hiring a ${job.role}` : `is offering a ${job.role} ${KIND_LABEL[job.kind].toLowerCase()} role`} and is open to fresh graduates with no work experience. ` +
       (termsLine(job) ? `${termsLine(job)}. ` : '') +
-      `Do this short task on Tafutakazi (about ${Math.round(job.minutes_estimate / 60)} hours) to show what you can do. ` +
-      `The company sees your work and invites the people it wants to interview.</p>` +
+      (job.minutes_estimate == null
+        ? 'Sign up free on Tafutakazi to see how to apply, and send your Tafutakazi profile with your application to show your proven work.</p>'
+        : `Do this short task on Tafutakazi (about ${Math.round(job.minutes_estimate / 60)} hours) to show what you can do. ` +
+          `The company sees your work and invites the people it wants to interview.</p>`) +
       paragraphs,
     identifier: { '@type': 'PropertyValue', name: 'Tafutakazi', value: job.id },
     datePosted: posted.toISOString().slice(0, 10),

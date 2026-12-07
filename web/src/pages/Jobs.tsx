@@ -33,9 +33,9 @@ export default function Jobs() {
         <div className="flex flex-col gap-3">
           <h1 className="m-0 text-[32px] font-bold leading-tight tracking-[-0.03em] sm:text-[42px]">{heading}</h1>
           <p className="m-0 max-w-[60ch] text-[17px] text-ink-2">
-            These companies are hiring and are open to graduates with no work experience. Each has posted a short task
-            from the job. Do it to show what you can do. The company sees your work and invites the people it wants to
-            interview.
+            These companies are hiring and are open to graduates with no work experience. Most have posted a short task
+            from the job: do it to show what you can do, and the company invites the people it wants to interview. Others
+            take applications directly.
           </p>
         </div>
 
@@ -80,6 +80,7 @@ export default function Jobs() {
               <span className="text-lg font-semibold">{j.role} · {j.title}</span>
               <span className="text-muted">{j.company_name} · {j.industry}</span>
               {termsLine(j) && <span className="text-sm font-semibold text-brand">{termsLine(j)}</span>}
+              <span className="text-sm font-semibold text-ink-2">{j.apply_method === 'direct' ? 'Apply directly' : 'Short task to show your skills'}</span>
               <span className="text-sm text-ink-2">
                 {[
                   j.openings ? `${j.openings} ${j.openings === 1 ? 'opening' : 'openings'}` : null,

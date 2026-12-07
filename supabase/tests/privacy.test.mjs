@@ -498,5 +498,16 @@ mailsBeforeRequest = await mailCount()
 await as(admin, () => q(`update public.task_requests set admin_note = 'x', status = 'done' where id = $1`, [rq2.id]))
 ok(await mailCount() === mailsBeforeRequest, 'the graduate is emailed only once per request')
 
+// Direct-apply listings
+const listingSql = `insert into public.tasks (company_id, role, title, instructions, apply_method, apply_email, status) values ($1, 'Sales', 'Junior Technical Account Manager', 'Build relationships with industrial customers and handle quotations.', 'direct', $2, 'live') returning id`
+ok((await fails(q(listingSql, [coA, null]))) !== null, 'a direct listing needs an email or a link to apply to')
+ok((await fails(q(`insert into public.tasks (company_id, role, title, instructions, status) values ($1, 'Sales', 'No time given', 'A task with no time estimate cannot be saved.', 'live')`, [coA]))) !== null, 'a task still needs a time estimate')
+const [listing] = await q(listingSql, [coA, 'talent@kamaulogistics.co.ke'])
+const feedRow = (await as(grad1, () => q(`select * from public.task_feed($1)`, [listing.id])))[0]
+ok(feedRow?.apply_method === 'direct' && feedRow.apply_email === 'talent@kamaulogistics.co.ke', 'signed-in graduates see how to apply to a listing')
+const publicRow = (await as('anon', () => q(`select * from public.public_jobs($1)`, [listing.id])))[0]
+ok(publicRow?.apply_method === 'direct' && !('apply_email' in publicRow) && !('apply_url' in publicRow), 'the public job board never shows the contact details')
+ok(/applied to directly/.test(await as(grad1, () => fails(submit(listing.id, grad1, 'A summary for a listing.'))) ?? ''), 'graduates cannot submit work to a direct listing')
+
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
