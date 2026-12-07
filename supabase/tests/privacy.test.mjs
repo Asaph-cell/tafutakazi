@@ -509,5 +509,21 @@ const publicRow = (await as('anon', () => q(`select * from public.public_jobs($1
 ok(publicRow?.apply_method === 'direct' && !('apply_email' in publicRow) && !('apply_url' in publicRow), 'the public job board never shows the contact details')
 ok(/applied to directly/.test(await as(grad1, () => fails(submit(listing.id, grad1, 'A summary for a listing.'))) ?? ''), 'graduates cannot submit work to a direct listing')
 
+// Job alerts
+await q(`update public.grads set digest_enabled = (id = $1) where id in ($1, $2)`, [grad1, grad2])
+await q(`update auth.users set email_confirmed_at = now() where id in ($1, $2)`, [grad1, grad2])
+const [alertJob] = await q(`insert into public.tasks (company_id, created_by, role, title, instructions, apply_method, apply_email, status) values ($1, $2, 'Sales', 'Field sales trainee', 'Visit customers, take orders and report back to the sales lead.', 'direct', 'jobs@kamaulogistics.co.ke', 'live') returning id`, [coA, recA])
+const batches = await q(`select body from net.calls where url like '%/emails/batch' and body::text like '%Field sales trainee%'`)
+const alertTo = batches.flatMap((b) => b.body).filter((e) => e.subject.includes('Field sales trainee')).map((e) => e.to[0])
+ok(alertTo.includes('wanjiru@gmail.com'), 'graduates with email updates on get the job alert')
+ok(!alertTo.includes('brian@gmail.com'), 'graduates who turned email updates off do not get it')
+ok(!alertTo.includes('njeri@kamaulogistics.co.ke') && !alertTo.includes('admin@tafutakazi.co.ke'), 'the poster and admins never get it')
+const batchCount = async () => (await q(`select count(*)::int as n from net.calls where url like '%/emails/batch'`))[0].n
+const afterFirst = await batchCount()
+await q(`update public.tasks set status = 'off' where id = $1`, [alertJob.id])
+await q(`update public.tasks set status = 'live' where id = $1`, [alertJob.id])
+ok(await batchCount() === afterFirst, 'a job is announced only once, even if it goes live again')
+ok((await q(`select public.send_job_alert($1) as n`, [alertJob.id]))[0].n === 0, 'sending again by hand does nothing')
+
 console.log(`\n${pass} passed, ${fail} failed`)
 process.exit(fail ? 1 : 0)
