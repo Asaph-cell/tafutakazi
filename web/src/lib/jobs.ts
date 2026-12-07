@@ -66,7 +66,7 @@ export function jobPostingLd(job: Job) {
     '@type': 'JobPosting',
     title: job.kind === 'job' ? `${job.role}: ${job.title}` : `${job.role} ${KIND_LABEL[job.kind].toLowerCase()}: ${job.title}`,
     description:
-      `<p>${job.company_name} ${job.kind === 'job' ? `is hiring a ${job.role}` : `is offering a ${job.role} ${KIND_LABEL[job.kind].toLowerCase()} role`} and is open to fresh graduates with no work experience. ` +
+      `<p>${job.company_name} ${job.kind === 'job' ? `is hiring a ${job.role}` : `is offering a ${job.role} ${KIND_LABEL[job.kind].toLowerCase()} role`}. ` +
       (termsLine(job) ? `${termsLine(job)}. ` : '') +
       (job.minutes_estimate == null
         ? 'Sign up free on Tafutakazi to see how to apply, and send your Tafutakazi profile with your application to show your proven work.</p>'
@@ -83,7 +83,6 @@ export function jobPostingLd(job: Job) {
     ...(job.openings ? { totalJobOpenings: job.openings } : {}),
     ...(salary(job.salary_range) ? { baseSalary: salary(job.salary_range) } : {}),
     employmentType: EMPLOYMENT[job.kind] ?? 'FULL_TIME',
-    experienceRequirements: { '@type': 'OccupationalExperienceRequirements', monthsOfExperience: 0 },
     directApply: false,
     url: `${SITE_URL}/jobs/${job.id}`,
   }

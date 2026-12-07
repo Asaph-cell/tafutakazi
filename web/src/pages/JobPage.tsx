@@ -41,8 +41,8 @@ export default function JobPage() {
       <Seo
         title={`${job.role} at ${job.company_name}`}
         description={direct
-          ? `${job.company_name} is hiring: ${job.title}. Open to fresh graduates. Sign up free on Tafutakazi to apply.`
-          : `${job.company_name} is hiring a ${job.role} and is open to fresh graduates with no experience. Do its short task to show what you can do: ${job.title}.`}
+          ? `${job.company_name} is hiring: ${job.title}. Sign up free on Tafutakazi to apply.`
+          : `${job.company_name} is hiring a ${job.role}. Do its short task to show what you can do: ${job.title}.`}
         jsonLd={jobPostingLd(job)}
       />
       <PublicHeader />
@@ -53,8 +53,8 @@ export default function JobPage() {
             {job.company_name} · {job.industry}
             {links.map((l) => <span key={l}> · <a href={l.startsWith('http') ? l : `https://${l}`} target="_blank" rel="noopener noreferrer">{host(l)}</a></span>)}
           </span>
-          <h1 className="m-0 text-[30px] font-bold leading-tight tracking-[-0.03em] sm:text-[40px]">{job.role}</h1>
-          <span className="text-[17px] text-ink-2">{direct ? job.title : `The task: ${job.title}`}</span>
+          <h1 className="m-0 text-[30px] font-bold leading-tight tracking-[-0.03em] sm:text-[40px]">{direct ? job.title : job.role}</h1>
+          <span className="text-[17px] text-ink-2">{direct ? (job.title.trim().toLowerCase() === job.role.trim().toLowerCase() ? null : job.role) : `The task: ${job.title}`}</span>
           {termsLine(job) && <span className="text-[15px] font-semibold text-brand">{termsLine(job)}</span>}
         </div>
 
@@ -78,7 +78,7 @@ export default function JobPage() {
           </section>
         ) : (
           <section className="flex flex-col gap-3 rounded-2xl bg-ink p-6 text-ground">
-            <span className="text-xl font-semibold">No experience needed. Show what you can do.</span>
+            <span className="text-xl font-semibold">Show what you can do.</span>
             <span className="text-[#C9C9C3]">
               Do the task below ({minutesLabel(job.minutes_estimate).toLowerCase()}), explain your work in a short video, and the
               company sees it directly. It's free.

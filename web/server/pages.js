@@ -16,7 +16,7 @@ export const PAGES = {
   '/jobs': {
     title: 'Jobs and internships for fresh graduates in Kenya · Tafutakazi',
     h1: 'Jobs and internships for fresh graduates in Kenya',
-    description: 'Open roles at Kenyan companies that hire fresh graduates with no work experience. Do a short task from the job to show the company what you can do.',
+    description: 'Job openings at Kenyan companies. Some include a short task you can do to show the company what you can do.',
   },
   '/join': {
     title: 'Sign up as a fresh graduate · Tafutakazi',

@@ -26,16 +26,15 @@ export default function Jobs() {
     <div className="min-h-screen">
       <Seo
         title={heading}
-        description={`Open ${role ? role.toLowerCase() + ' ' : ''}roles at Kenyan companies that hire fresh graduates with no work experience. Do a short task from the job to show the company what you can do.`}
+        description={`${role ? role + ' job' : 'Job'} openings at Kenyan companies. Some include a short task you can do to show the company what you can do.`}
       />
       <PublicHeader />
       <main className="mx-auto flex max-w-[1280px] flex-col gap-8 px-5 pb-10 pt-6 sm:px-6 sm:pt-10">
         <div className="flex flex-col gap-3">
           <h1 className="m-0 text-[32px] font-bold leading-tight tracking-[-0.03em] sm:text-[42px]">{heading}</h1>
           <p className="m-0 max-w-[60ch] text-[17px] text-ink-2">
-            These companies are hiring and are open to graduates with no work experience. Most have posted a short task
-            from the job: do it to show what you can do, and the company invites the people it wants to interview. Others
-            take applications directly.
+            Job openings at Kenyan companies. Some include a short task: do it to show what you can do, and the company
+            invites the people it wants to interview. For the rest, you apply directly.
           </p>
         </div>
 
@@ -77,7 +76,7 @@ export default function Jobs() {
           {jobs.map((j) => (
             <Link key={j.id} to={`/jobs/${j.id}`}
               className="press flex flex-col gap-1 rounded-xl border border-line bg-white p-5 text-ink no-underline hover:border-line-strong hover:text-ink">
-              <span className="text-lg font-semibold">{j.role} · {j.title}</span>
+              <span className="text-lg font-semibold">{j.title.trim().toLowerCase() === j.role.trim().toLowerCase() ? j.title : `${j.role} · ${j.title}`}</span>
               <span className="text-muted">{j.company_name} · {j.industry}</span>
               {termsLine(j) && <span className="text-sm font-semibold text-brand">{termsLine(j)}</span>}
               <span className="text-sm font-semibold text-ink-2">{j.apply_method === 'direct' ? 'Apply directly' : 'Short task to show your skills'}</span>

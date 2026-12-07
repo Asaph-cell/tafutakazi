@@ -135,7 +135,7 @@ export default function TaskPage() {
             can see work you have actually done.
           </p>
           <div className="flex flex-wrap gap-2">
-            {task.apply_email && <a href={mailto} className="btn btn-primary press flex min-h-11 items-center rounded-[10px] px-5 font-semibold text-white no-underline hover:text-white">Email {task.apply_email}</a>}
+            {task.apply_email && <a href={mailto} className="press flex min-h-11 items-center rounded-[10px] bg-brand px-5 font-semibold text-white no-underline hover:bg-brand-dark hover:text-white">Email {task.apply_email}</a>}
             {task.apply_url && <a href={task.apply_url} target="_blank" rel="noopener noreferrer" className="press flex min-h-11 items-center rounded-[10px] border border-line-strong bg-white px-5 font-semibold text-ink no-underline hover:text-ink">Apply on their site ↗</a>}
           </div>
           {profileUrl && (
