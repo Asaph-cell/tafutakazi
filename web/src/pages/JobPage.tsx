@@ -5,7 +5,7 @@ import { SiteFooter } from '../components/SiteFooter'
 import { LinkButton, SkeletonPage } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { minutesLabel } from '../lib/grad'
-import { jobPostingLd, postedAgo, useJobs } from '../lib/jobs'
+import { jobMeta, jobPostingLd, postedAgo, useJobs } from '../lib/jobs'
 import { termsLine } from '../lib/opportunity'
 
 export default function JobPage() {
@@ -38,13 +38,7 @@ export default function JobPage() {
 
   return (
     <div className="min-h-screen">
-      <Seo
-        title={`${job.role} at ${job.company_name}`}
-        description={direct
-          ? `${job.company_name} is hiring: ${job.title}. Sign up free on Tafutakazi to apply.`
-          : `${job.company_name} is hiring a ${job.role}. Do its short task to show what you can do: ${job.title}.`}
-        jsonLd={jobPostingLd(job)}
-      />
+      <Seo {...jobMeta(job)} jsonLd={jobPostingLd(job)} />
       <PublicHeader />
       <main className="mx-auto flex max-w-[760px] flex-col gap-7 px-5 pb-10 pt-4 sm:px-6 sm:pt-8">
         <Link to="/jobs" className="flex min-h-11 items-center self-start no-underline">← All jobs</Link>

@@ -61,6 +61,12 @@ export async function exists(target, env) {
   return true
 }
 
+// One live job, or null if it doesn't exist. Throws if the database can't be reached.
+export async function getJob(env, id) {
+  const rows = await rpc(env, 'public_jobs', { p_job: id })
+  return rows[0] ?? null
+}
+
 export const PUBLIC_PAGES = [
   ['/', 'weekly', '1.0'], ['/jobs', 'daily', '0.9'], ['/about', 'monthly', '0.7'], ['/join', 'monthly', '0.8'],
   ['/hiring', 'monthly', '0.8'], ['/skills', 'monthly', '0.8'], ['/interview', 'monthly', '0.7'], ['/cv-builder', 'monthly', '0.8'], ['/partners', 'monthly', '0.5'], ['/blog', 'weekly', '0.7'], ['/terms', 'yearly', '0.2'], ['/privacy', 'yearly', '0.2'],

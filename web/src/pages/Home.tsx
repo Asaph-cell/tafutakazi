@@ -6,6 +6,7 @@ import { Seo } from '../components/Seo'
 import { LinkButton } from '../components/ui'
 import { SiteFooter } from '../components/SiteFooter'
 import { Faq, GRADUATE_FAQ } from '../components/Faq'
+import { HiringLine, OpenJobs } from '../components/OpenJobs'
 import { unsplash } from '../blog/ui'
 import { supabase } from '../lib/supabase'
 
@@ -83,6 +84,7 @@ export default function Home() {
 
         <div className="mx-auto max-w-[1280px] px-5 pb-36 pt-[330px] sm:px-6 sm:pb-48 sm:pt-[390px] lg:pt-40">
           <div className="flex max-w-[560px] flex-col gap-6 text-white">
+            <HiringLine />
             <h1 className="rise m-0 text-[clamp(44px,7vw,72px)] font-semibold leading-[1.02] tracking-[-0.01em]">
               Breaking Kenya's
               <span className="block italic text-accent">unemployment loop.</span>
@@ -119,6 +121,8 @@ export default function Home() {
             </div>
           ))}
         </section>
+
+        <OpenJobs />
 
         {/* ── Fields, as photo cards ─────────────────────────────────────── */}
         <section className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12">
